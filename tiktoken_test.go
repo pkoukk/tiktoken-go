@@ -36,6 +36,26 @@ func TestEncoding(t *testing.T) {
 	})
 }
 
+func TestEncodeMixedSpecialTokens(t *testing.T) {
+	// A one-rune vocabulary keeps the expected token order independent of BPE files.
+	bpe, err := NewCoreBPE(
+		map[string]int{"<": 1, "a": 2, "b": 3, ">": 4, "你": 5},
+		map[string]int{"<a>": 10, "<b>": 11},
+		".",
+	)
+	require.NoError(t, err)
+	enc := NewTiktoken(bpe, nil, nil)
+	allowed := []string{"<b>"}
+
+	// Treating both markers as special would still decode to the same text.
+	assert.Equal(t, []int{1, 2, 4, 11}, enc.Encode("<a><b>", allowed, nil))
+
+	text := "你<a><b><a>你<b>"
+	tokens := enc.Encode(text, allowed, nil)
+	assert.Equal(t, []int{5, 1, 2, 4, 11, 1, 2, 4, 5, 11}, tokens)
+	assert.Equal(t, text, enc.Decode(tokens))
+}
+
 func TestDecoding(t *testing.T) {
 	ass := assert.New(t)
 	// enc, err := GetEncoding("cl100k_base")

@@ -95,9 +95,11 @@ func (bp *CoreBPE) encodeNative(text string, allowedSpecial map[string]any) ([]i
 			}
 		}
 
-		end := len([]rune(text))
+		end := len(textRunes)
 		if nextSpecial != nil {
-			end = start + nextSpecial[0]
+			// Match offsets are relative to the last searched suffix.
+			// Skipped markers remain part of the ordinary text.
+			end = startFind + nextSpecial[0]
 		}
 
 		// Okay, here we go, compare this logic to _encode_ordinary_native
@@ -114,10 +116,10 @@ func (bp *CoreBPE) encodeNative(text string, allowedSpecial map[string]any) ([]i
 		}
 
 		if nextSpecial != nil {
-			temp := cutRunes(textRunes, start+nextSpecial[0], start+nextSpecial[1])
-			token := bp.specialTokensEncoder[temp]
+			specialEnd := startFind + nextSpecial[1]
+			token := bp.specialTokensEncoder[cutRunes(textRunes, end, specialEnd)]
 			ret = append(ret, token)
-			start = start + nextSpecial[1]
+			start = specialEnd
 			lastPieceTokenLen = 0
 		} else {
 			break
